@@ -28,11 +28,58 @@ jobs:
           mkdir -p www
           cp index.html www/index.html
 
+      - name: Draw the app icon
+        run: |
+          cat > mkicon.py <<'EOT'
+          from PIL import Image, ImageDraw
+          import os
+          os.makedirs('assets', exist_ok=True)
+          BG = (20, 18, 27, 255)
+          rows = [(188, ['#F07262', '#F2B138', '#9CC43A', '#36C48A']),
+                  (271, ['#D8559C', '#5664E8', '#3BAFE8']),
+                  (355, ['#F07262', '#F2B138']),
+                  (438, ['#9CC43A'])]
+          def blocks(scale):
+              im = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0))
+              d = ImageDraw.Draw(im)
+              for r, (x0, cols) in enumerate(rows):
+                  for c, col in enumerate(cols):
+                      x = x0 + c * 166
+                      y = 188 + r * 166
+                      d.rounded_rectangle([x, y, x + 149, y + 149], radius=32, fill=col)
+                      d.rounded_rectangle([x + 20, y + 15, x + 129, y + 36], radius=10, fill=(255, 255, 255, 80))
+              if scale != 1:
+                  n = int(1024 * scale)
+                  im = im.resize((n, n), Image.LANCZOS)
+                  out = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0))
+                  out.paste(im, ((1024 - n) // 2, (1024 - n) // 2))
+                  im = out
+              return im
+          bg = Image.new('RGBA', (1024, 1024), BG)
+          bg.save('assets/icon-background.png')
+          blocks(0.8).save('assets/icon-foreground.png')
+          full = bg.copy()
+          full.alpha_composite(blocks(1))
+          full.save('assets/icon-only.png')
+          EOT
+
       - name: Create the Android project
         run: |
+          cat > capacitor.config.json <<'EOT'
+          {
+            "appId": "com.yanuseksk78.blockstack",
+            "appName": "블록 쌓기",
+            "webDir": "www",
+            "backgroundColor": "#14121b"
+          }
+          EOT
           npx cap add android
           sed -i 's|<activity|<activity android:screenOrientation="portrait"|' android/app/src/main/AndroidManifest.xml
           sed -i 's|android:allowBackup="true"|android:allowBackup="false"|' android/app/src/main/AndroidManifest.xml
+          pip install pillow
+          python3 mkicon.py
+          npm install --no-save @capacitor/assets@3
+          npx capacitor-assets generate --android
           npx cap sync android
 
       - name: Build debug APK
