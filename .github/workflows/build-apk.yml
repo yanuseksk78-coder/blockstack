@@ -76,6 +76,7 @@ jobs:
           npx cap add android
           sed -i 's|<activity|<activity android:screenOrientation="portrait"|' android/app/src/main/AndroidManifest.xml
           sed -i 's|android:allowBackup="true"|android:allowBackup="false"|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|</application>|    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713" />\n    </application>|' android/app/src/main/AndroidManifest.xml
           pip install pillow
           python3 mkicon.py
           npm install --no-save @capacitor/assets@3
