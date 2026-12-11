@@ -1,0 +1,6 @@
+{
+  "appId": "com.example.blockstack",
+  "appName": "블록 쌓기",
+  "webDir": "www",
+  "backgroundColor": "#14121b"
+}
