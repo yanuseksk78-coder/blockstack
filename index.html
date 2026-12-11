@@ -929,6 +929,51 @@ body.front h1 { visibility: hidden; }
     spawn();
   }
 
+  /* ---------- ads (Google test ads, native app only) ---------- */
+  var Ads = (function () {
+    var P = null;
+    try {
+      var C = window.Capacitor;
+      if (C && C.isNativePlatform && C.isNativePlatform()) P = (C.Plugins || {}).AdMob || null;
+    } catch (e) { P = null; }
+    // Google's public TEST ad unit. Replace with a real unit id before release.
+    var UNIT = 'ca-app-pub-3940256099942544/1033173712';
+    var started = false, ready = false, loaded = false, count = 0, last = 0, pending = null;
+    function prep() {
+      if (!P || !ready) return;
+      loaded = false;
+      P.prepareInterstitial({ adId: UNIT }).then(function () { loaded = true; }).catch(function () { loaded = false; });
+    }
+    function done() { var f = pending; pending = null; if (f) { try { f(); } catch (e) {} } }
+    function init() {
+      if (!P || started) return;
+      started = true;
+      try {
+        P.addListener('interstitialAdDismissed', function () { last = Date.now(); done(); prep(); });
+        P.addListener('interstitialAdFailedToShow', function () { done(); prep(); });
+        P.addListener('interstitialAdFailedToLoad', function () { loaded = false; });
+      } catch (e) {}
+      P.requestConsentInfo().then(function (ci) {
+        if (ci && ci.isConsentFormAvailable && ci.status === 'REQUIRED') return P.showConsentForm();
+        return ci;
+      }).then(function (ci) {
+        if (ci && ci.canRequestAds === false) throw new Error('no consent');
+        return P.initialize({});
+      }).then(function () { ready = true; prep(); }).catch(function () { started = false; });
+    }
+    // Runs fn right away, or after an ad if one is due (every 2nd game over, at least 90 s apart).
+    function gate(fn) {
+      return function () {
+        count++;
+        if (P && ready && loaded && !pending && count % 2 === 0 && Date.now() - last > 90000) {
+          pending = fn;
+          P.showInterstitial().catch(function () { done(); prep(); });
+        } else fn();
+      };
+    }
+    return { init: init, gate: gate };
+  })();
+
   function saveBest() {
     if (score > best) best = score;
     try { localStorage.setItem('block-stack-best', String(best)); } catch (e) {}
@@ -939,7 +984,7 @@ body.front h1 { visibility: hidden; }
       saveBest(); hud();
       sfx.over();
       setState('over');
-      showMsg('게임 오버', '점수 ' + fmt(score) + '<br>최고 ' + fmt(best), '다시 하기', startSolo, '메뉴로', toMenu);
+      showMsg('게임 오버', '점수 ' + fmt(score) + '<br>최고 ' + fmt(best), '다시 하기', Ads.gate(startSolo), '메뉴로', Ads.gate(toMenu));
     } else {
       endMatch(false);
     }
@@ -952,7 +997,7 @@ body.front h1 { visibility: hidden; }
     var oppPts = mode === 'cpu' ? (ai ? ai.score : 0) : online.oppScore;
     showMsg(win ? '승리!' : '패배',
       (note ? note + '<br>' : '') + '내 점수 ' + fmt(score) + '<br>상대 점수 ' + fmt(oppPts),
-      '한 판 더', mode === 'cpu' ? startCpu : enterLobby, '메뉴로', toMenu);
+      '한 판 더', mode === 'cpu' ? Ads.gate(startCpu) : enterLobby, '메뉴로', mode === 'cpu' ? Ads.gate(toMenu) : toMenu);
   }
 
   /* ---------- panels and state ---------- */
@@ -1000,7 +1045,7 @@ body.front h1 { visibility: hidden; }
     showPanel('pMenu');
   }
   function startSolo() {
-    audioInit();
+    audioInit(); Ads.init();
     mode = 'solo'; ai = null; rngFn = Math.random;
     reset();
     setState('playing');
@@ -1012,7 +1057,7 @@ body.front h1 { visibility: hidden; }
     $('cpuInfo').textContent = DIFFS[diff].info;
   }
   function startCpu() {
-    audioInit();
+    audioInit(); Ads.init();
     mode = 'cpu';
     clearView();
     ai = aiNew(diff);
