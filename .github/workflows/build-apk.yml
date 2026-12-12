@@ -81,7 +81,7 @@ jobs:
           npx cap add android
           sed -i 's|<activity|<activity android:screenOrientation="portrait"|' android/app/src/main/AndroidManifest.xml
           sed -i 's|android:allowBackup="true"|android:allowBackup="false"|' android/app/src/main/AndroidManifest.xml
-          sed -i 's|</application>|    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713" />\n    </application>|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|</application>|    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-1351114386797897~8650817378" />\n    </application>|' android/app/src/main/AndroidManifest.xml
           pip install pillow
           python3 mkicon.py
           npm install --no-save @capacitor/assets@3
@@ -94,8 +94,6 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > android/app/upload.jks
             echo "keystore bytes (should be 2632): $(wc -c < android/app/upload.jks)"
-            echo "lengths alias/store/key (should be 6/24/24): ${#KEY_ALIAS}/${#STORE_PASSWORD}/${#KEY_PASSWORD}"
-            keytool -list -keystore android/app/upload.jks -storepass "$STORE_PASSWORD" 2>&1 | grep -i -E "entry|error|exception|incorrect" || true
             python3 - <<'EOT'
           p = 'android/app/build.gradle'
           s = open(p).read()
@@ -126,7 +124,10 @@ jobs:
       - name: Build release files
         if: ${{ env.KEYSTORE_BASE64 != '' }}
         working-directory: android
-        run: ./gradlew bundleRelease assembleRelease
+        run: |
+          sed -i 's/var ADS_TEST = true;/var ADS_TEST = false;/' app/src/main/assets/public/index.html
+          grep -c "var ADS_TEST = false;" app/src/main/assets/public/index.html
+          ./gradlew bundleRelease assembleRelease
 
       - name: Upload test APK
         uses: actions/upload-artifact@v4
