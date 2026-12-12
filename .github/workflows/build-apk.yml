@@ -92,7 +92,10 @@ jobs:
         run: |
           sed -i "s|versionCode 1|versionCode ${GITHUB_RUN_NUMBER}|" android/app/build.gradle
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
+            echo "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > android/app/upload.jks
+            echo "keystore bytes (should be 2632): $(wc -c < android/app/upload.jks)"
+            echo "lengths alias/store/key (should be 6/24/24): ${#KEY_ALIAS}/${#STORE_PASSWORD}/${#KEY_PASSWORD}"
+            keytool -list -keystore android/app/upload.jks -storepass "$STORE_PASSWORD" 2>&1 | grep -i -E "entry|error|exception|incorrect" || true
             python3 - <<'EOT'
           p = 'android/app/build.gradle'
           s = open(p).read()
@@ -134,3 +137,8 @@ jobs:
       - name: Upload release files
         if: ${{ env.KEYSTORE_BASE64 != '' }}
         uses: actions/upload-artifact@v4
+        with:
+          name: block-stack-release
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/release/app-release.apk
