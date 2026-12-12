@@ -1785,7 +1785,7 @@ body.front h1 { visibility: hidden; }
   }
   hold($('kLeft'), function () { moveSide(-1); }, true);
   hold($('kRight'), function () { moveSide(1); }, true);
-  // Down key: tap = one step, hold = slow steps, hold 5 seconds = fast drop to the bottom.
+  // Down key: tap = one step, hold = slow steps, hold 5 seconds = fast fall (same speed as left/right repeat).
   (function () {
     var btn = $('kDown'), t = null, iv = null;
     function stop() { clearTimeout(t); clearInterval(iv); t = iv = null; btn.classList.remove('on'); }
@@ -1797,9 +1797,10 @@ body.front h1 { visibility: hidden; }
       btn.classList.add('on');
       iv = setInterval(function () { if (state === 'playing') softDrop(); }, 250);
       t = setTimeout(function () {
-        clearInterval(iv); iv = null;
-        if (state === 'playing') { vib(30); hardDrop(); }
-        btn.classList.remove('on');
+        // after 5 seconds: fast fall at the same speed as holding left/right
+        clearInterval(iv);
+        vib(30);
+        iv = setInterval(function () { if (state === 'playing') softDrop(); }, 55);
       }, 5000);
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { btn.addEventListener(ev, stop); });
