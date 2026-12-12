@@ -8,6 +8,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -83,14 +88,49 @@ jobs:
           npx capacitor-assets generate --android
           npx cap sync android
 
+      - name: Set version number and signing
+        run: |
+          sed -i "s|versionCode 1|versionCode ${GITHUB_RUN_NUMBER}|" android/app/build.gradle
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
+            python3 - <<'EOT'
+          p = 'android/app/build.gradle'
+          s = open(p).read()
+          old = "    buildTypes {\n        release {\n"
+          new = ("    signingConfigs {\n"
+                 "        release {\n"
+                 "            storeFile file('upload.jks')\n"
+                 "            storePassword System.getenv('STORE_PASSWORD')\n"
+                 "            keyAlias System.getenv('KEY_ALIAS')\n"
+                 "            keyPassword System.getenv('KEY_PASSWORD')\n"
+                 "        }\n"
+                 "    }\n"
+                 "    buildTypes {\n        release {\n            signingConfig signingConfigs.release\n")
+          assert old in s
+          open(p, 'w').write(s.replace(old, new, 1))
+          EOT
+            echo "signing on"
+          else
+            echo "no signing key set: only the test APK will be built"
+          fi
+
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Build release files
+        if: ${{ env.KEYSTORE_BASE64 != '' }}
+        working-directory: android
+        run: ./gradlew bundleRelease assembleRelease
+
+      - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: block-stack-apk
+          name: block-stack-test-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload release files
+        if: ${{ env.KEYSTORE_BASE64 != '' }}
+        uses: actions/upload-artifact@v4
