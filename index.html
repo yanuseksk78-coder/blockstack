@@ -941,8 +941,8 @@ body.front h1 { visibility: hidden; }
         if (!P && C.registerPlugin) P = C.registerPlugin('AdMob');
       }
     } catch (e) { P = null; }
-    // Google's public TEST ad unit. Replace with a real unit id before release.
-    var UNIT = 'ca-app-pub-3940256099942544/1033173712';
+        var ADS_TEST = true; // the release build script flips this to false
+    var UNIT = 'ca-app-pub-1351114386797897/8372274911';
     var started = false, ready = false, loaded = false, count = 0, last = 0, pending = null;
     var st = P ? '시작 전' : '이 환경에서는 광고 없음';
     function say(t) {
@@ -953,7 +953,7 @@ body.front h1 { visibility: hidden; }
     function prep() {
       if (!P || !ready) return;
       loaded = false;
-      say('광고 불러오는 중'); P.prepareInterstitial({ adId: UNIT }).then(function () { loaded = true; say('광고 준비됨'); }).catch(function (e) { loaded = false; say('불러오기 실패: ' + errText(e)); });
+      say('광고 불러오는 중'); P.prepareInterstitial({ adId: UNIT, isTesting: ADS_TEST }).then(function () { loaded = true; say('광고 준비됨'); }).catch(function (e) { loaded = false; say('불러오기 실패: ' + errText(e)); });
     }
     function done() { var f = pending; pending = null; if (f) { try { f(); } catch (e) {} } }
     function init() {
