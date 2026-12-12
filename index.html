@@ -512,6 +512,7 @@ body.front h1 { visibility: hidden; }
           <span class="mt"><b>친구와 대결</b><i>같은 번호를 입력해 온라인 1:1</i></span>
         </button>
         <p class="hint">탭: 회전 · 좌우로 끌기: 이동<br>아래로 쓸기: 내리기 · 위로 쓸기: 보관</p>
+        <p class="hint" id="adDiag"></p>
       </section>
 
       <section id="pCpu" class="panel" hidden>
@@ -571,6 +572,7 @@ body.front h1 { visibility: hidden; }
         <p id="ovText"></p>
         <button id="ovBtn" class="cta" type="button">확인</button>
         <button id="ovBtn2" class="cta alt" type="button" hidden>메뉴로</button>
+        <button id="ovBtn3" class="cta alt" type="button" hidden>메뉴로</button>
       </section>
     </div>
   </div>
@@ -579,7 +581,6 @@ body.front h1 { visibility: hidden; }
     <button class="key" id="kLeft" type="button" aria-label="왼쪽"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="key" id="kRight" type="button" aria-label="오른쪽"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="key" id="kHold" type="button" aria-label="블록 보관"><svg viewBox="0 0 24 24"><path d="M4 8h15l-3.5-3.5"/><path d="M20 16H5l3.5 3.5"/></svg></button>
-    <button class="key" id="kDrop" type="button" aria-label="바로 낙하"><svg viewBox="0 0 24 24"><path d="M5 5l7 7 7-7"/><path d="M5 13l7 7 7-7"/></svg></button>
     <button class="key" id="kDown" type="button" aria-label="한 칸 아래로"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
     <button class="key main" id="kRot" type="button" aria-label="회전"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
   </nav>
@@ -620,11 +621,12 @@ body.front h1 { visibility: hidden; }
   var cell = 24, mini = 8;
 
   /* ---------- settings (button order and size, vibration, effects) ---------- */
-  var KEYS = { kLeft: '왼쪽', kRight: '오른쪽', kHold: '블록 보관', kDrop: '바로 낙하', kDown: '한 칸 아래', kRot: '회전' };
-  var DEF_ORDER = ['kLeft', 'kRight', 'kHold', 'kDrop', 'kDown', 'kRot'];
+  var KEYS = { kLeft: '왼쪽', kRight: '오른쪽', kHold: '블록 보관', kDown: '내리기 (3초 누르면 빨리 내림)', kRot: '회전' };
+  var DEF_ORDER = ['kLeft', 'kRight', 'kHold', 'kDown', 'kRot'];
   var settings = { order: DEF_ORDER.slice(), size: 'm', vib: true, fx: true };
   try {
     var raw = JSON.parse(localStorage.getItem('block-stack-settings') || 'null');
+    if (raw && Array.isArray(raw.order)) raw.order = raw.order.filter(function (k) { return k !== 'kDrop'; });
     if (raw && Array.isArray(raw.order) && raw.order.length === DEF_ORDER.length &&
         DEF_ORDER.every(function (k) { return raw.order.indexOf(k) >= 0; })) settings.order = raw.order.slice();
     if (raw && ['s', 'm', 'l'].indexOf(raw.size) >= 0) settings.size = raw.size;
@@ -934,44 +936,54 @@ body.front h1 { visibility: hidden; }
     var P = null;
     try {
       var C = window.Capacitor;
-      if (C && C.isNativePlatform && C.isNativePlatform()) P = (C.Plugins || {}).AdMob || null;
+      if (C && C.isNativePlatform && C.isNativePlatform()) {
+        P = (C.Plugins || {}).AdMob || null;
+        if (!P && C.registerPlugin) P = C.registerPlugin('AdMob');
+      }
     } catch (e) { P = null; }
     // Google's public TEST ad unit. Replace with a real unit id before release.
     var UNIT = 'ca-app-pub-3940256099942544/1033173712';
     var started = false, ready = false, loaded = false, count = 0, last = 0, pending = null;
+    var st = P ? '시작 전' : '이 환경에서는 광고 없음';
+    function say(t) {
+      st = t;
+      try { var el = document.getElementById('adDiag'); if (el) el.textContent = '광고 상태(테스트): ' + st; } catch (e) {}
+    }
+    function errText(e) { return (e && (e.message || e.code)) ? String(e.message || e.code) : String(e); }
     function prep() {
       if (!P || !ready) return;
       loaded = false;
-      P.prepareInterstitial({ adId: UNIT }).then(function () { loaded = true; }).catch(function () { loaded = false; });
+      say('광고 불러오는 중'); P.prepareInterstitial({ adId: UNIT }).then(function () { loaded = true; say('광고 준비됨'); }).catch(function (e) { loaded = false; say('불러오기 실패: ' + errText(e)); });
     }
     function done() { var f = pending; pending = null; if (f) { try { f(); } catch (e) {} } }
     function init() {
       if (!P || started) return;
-      started = true;
+      started = true; say('동의 확인 중');
       try {
         P.addListener('interstitialAdDismissed', function () { last = Date.now(); done(); prep(); });
         P.addListener('interstitialAdFailedToShow', function () { done(); prep(); });
-        P.addListener('interstitialAdFailedToLoad', function () { loaded = false; });
+        P.addListener('interstitialAdFailedToLoad', function (e) { loaded = false; say('불러오기 실패: ' + errText(e)); });
       } catch (e) {}
       P.requestConsentInfo().then(function (ci) {
         if (ci && ci.isConsentFormAvailable && ci.status === 'REQUIRED') return P.showConsentForm();
         return ci;
       }).then(function (ci) {
         if (ci && ci.canRequestAds === false) throw new Error('no consent');
-        return P.initialize({});
-      }).then(function () { ready = true; prep(); }).catch(function () { started = false; });
+        say('초기화 중'); return P.initialize({});
+      }).then(function () { ready = true; prep(); }).catch(function (e) { started = false; say('오류: ' + errText(e)); });
     }
     // Runs fn right away, or after an ad if one is due (every 2nd game over, at least 90 s apart).
-    function gate(fn) {
+    function gate(fn, always) {
       return function () {
         count++;
-        if (P && ready && loaded && !pending && count % 2 === 0 && Date.now() - last > 90000) {
+        if (P && ready && loaded && !pending && (always || count % 2 === 0) && Date.now() - last > 90000) {
           pending = fn;
           P.showInterstitial().catch(function () { done(); prep(); });
         } else fn();
       };
     }
-    return { init: init, gate: gate };
+    say(st);
+    return { init: init, gate: gate, say: say };
   })();
 
   function saveBest() {
@@ -995,17 +1007,26 @@ body.front h1 { visibility: hidden; }
     if (mode === 'online' && !win) netPresence({ dead: true, bd: snap(), sc: score });
     if (win) sfx.win(); else sfx.over();
     var oppPts = mode === 'cpu' ? (ai ? ai.score : 0) : online.oppScore;
-    showMsg(win ? '승리!' : '패배',
-      (note ? note + '<br>' : '') + '내 점수 ' + fmt(score) + '<br>상대 점수 ' + fmt(oppPts),
-      '한 판 더', mode === 'cpu' ? Ads.gate(startCpu) : enterLobby, '메뉴로', mode === 'cpu' ? Ads.gate(toMenu) : toMenu);
+    var info = (note ? note + '<br>' : '') + '내 점수 ' + fmt(score) + '<br>상대 점수 ' + fmt(oppPts);
+    var again = mode === 'cpu' ? startCpu : enterLobby;
+    var g = function (f) { return win ? f : Ads.gate(f, true); };
+    if (mode === 'online') {
+      if (win) info += '<br><small>상대가 광고를 보는 중일 수 있어요. 기다리거나 새 상대를 찾을 수 있어요.</small>';
+      showMsg(win ? '승리!' : '패배', info,
+        win ? '같은 상대와 한 판 더 (기다리기)' : '한 판 더', g(again),
+        '다른 상대 찾기', g(startSeek),
+        '메뉴로', g(toMenu));
+    } else {
+      showMsg(win ? '승리!' : '패배', info, '한 판 더', g(again), '메뉴로', g(toMenu));
+    }
   }
 
   /* ---------- panels and state ---------- */
-  var ovA1 = null, ovA2 = null;
+  var ovA1 = null, ovA2 = null, ovA3 = null;
   function showPanel(id) {
     ['pMenu', 'pCpu', 'pOnline', 'pSeek', 'pSet', 'pMsg'].forEach(function (p) { $(p).hidden = (p !== id); });
   }
-  function showMsg(title, html, l1, a1, l2, a2) {
+  function showMsg(title, html, l1, a1, l2, a2, l3, a3) {
     showPanel('pMsg');
     var t = $('ovTitle');
     t.textContent = title; t.className = '';
@@ -1014,6 +1035,8 @@ body.front h1 { visibility: hidden; }
     var b1 = $('ovBtn'), b2 = $('ovBtn2');
     b1.hidden = !l1; b1.textContent = l1 || '';
     b2.hidden = !l2; b2.textContent = l2 || '';
+    ovA3 = a3 || null;
+    var b3 = $('ovBtn3'); b3.hidden = !l3; b3.textContent = l3 || '';
   }
   function updateLayout() {
     var v = (mode !== 'solo' && state !== 'menu');
@@ -1044,6 +1067,7 @@ body.front h1 { visibility: hidden; }
     setState('menu');
     showPanel('pMenu');
   }
+  document.addEventListener('pointerdown', function () { Ads.init(); }, { once: true });
   function startSolo() {
     audioInit(); Ads.init();
     mode = 'solo'; ai = null; rngFn = Math.random;
@@ -1427,6 +1451,7 @@ body.front h1 { visibility: hidden; }
   });
   $('ovBtn').addEventListener('click', function () { audioInit(); if (ovA1) ovA1(); });
   $('ovBtn2').addEventListener('click', function () { if (ovA2) ovA2(); });
+  $('ovBtn3').addEventListener('click', function () { if (ovA3) ovA3(); });
   $('pauseBtn').addEventListener('click', togglePause);
 
   /* ---------- drawing ---------- */
@@ -1760,9 +1785,27 @@ body.front h1 { visibility: hidden; }
   }
   hold($('kLeft'), function () { moveSide(-1); }, true);
   hold($('kRight'), function () { moveSide(1); }, true);
-  hold($('kDown'), function () { softDrop(); }, true);
+  // Down key: tap = one step, hold = slow steps, hold 3 seconds = fast drop to the bottom.
+  (function () {
+    var btn = $('kDown'), t = null, iv = null;
+    function stop() { clearTimeout(t); clearInterval(iv); t = iv = null; btn.classList.remove('on'); }
+    btn.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      if (state !== 'playing') return;
+      stop();
+      softDrop();
+      btn.classList.add('on');
+      iv = setInterval(function () { if (state === 'playing') softDrop(); }, 250);
+      t = setTimeout(function () {
+        clearInterval(iv); iv = null;
+        if (state === 'playing') { vib(30); hardDrop(); }
+        btn.classList.remove('on');
+      }, 3000);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { btn.addEventListener(ev, stop); });
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  })();
   hold($('kRot'), rotate, false);
-  hold($('kDrop'), hardDrop, false);
   hold($('kHold'), holdPiece, false);
 
   /* ---------- input: gestures on the board ---------- */
@@ -1795,7 +1838,6 @@ body.front h1 { visibility: hidden; }
     var dy = e.clientY - g.sy, dx = e.clientX - g.sx;
     if (state === 'playing') {
       if (!g.moved && dt < 300) rotate();
-      else if (dy > cell * 4 && dt < 300 && Math.abs(dx) < dy * 0.7) hardDrop();
       else if (dy < -cell * 3 && dt < 350 && Math.abs(dx) < -dy * 0.7) holdPiece();
     }
     g = null;
