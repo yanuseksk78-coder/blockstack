@@ -438,7 +438,7 @@ body.front h1 { visibility: hidden; }
 .row2 .cta { flex: 1; }
 .cta.small { padding: 9px 10px; font-size: 0.85rem; }
 
-.pad { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .key {
   height: calc(var(--keyh, 56px) * var(--ks, 1));
   display: grid; place-items: center;
@@ -621,7 +621,7 @@ body.front h1 { visibility: hidden; }
   var cell = 24, mini = 8;
 
   /* ---------- settings (button order and size, vibration, effects) ---------- */
-  var KEYS = { kLeft: '왼쪽', kRight: '오른쪽', kHold: '블록 보관', kDown: '내리기 (3초 누르면 빨리 내림)', kRot: '회전' };
+  var KEYS = { kLeft: '왼쪽', kRight: '오른쪽', kHold: '블록 보관', kDown: '내리기 (5초 누르면 빨리 내림)', kRot: '회전' };
   var DEF_ORDER = ['kLeft', 'kRight', 'kHold', 'kDown', 'kRot'];
   var settings = { order: DEF_ORDER.slice(), size: 'm', vib: true, fx: true };
   try {
@@ -1785,7 +1785,7 @@ body.front h1 { visibility: hidden; }
   }
   hold($('kLeft'), function () { moveSide(-1); }, true);
   hold($('kRight'), function () { moveSide(1); }, true);
-  // Down key: tap = one step, hold = slow steps, hold 3 seconds = fast drop to the bottom.
+  // Down key: tap = one step, hold = slow steps, hold 5 seconds = fast drop to the bottom.
   (function () {
     var btn = $('kDown'), t = null, iv = null;
     function stop() { clearTimeout(t); clearInterval(iv); t = iv = null; btn.classList.remove('on'); }
@@ -1800,7 +1800,7 @@ body.front h1 { visibility: hidden; }
         clearInterval(iv); iv = null;
         if (state === 'playing') { vib(30); hardDrop(); }
         btn.classList.remove('on');
-      }, 3000);
+      }, 5000);
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { btn.addEventListener(ev, stop); });
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
