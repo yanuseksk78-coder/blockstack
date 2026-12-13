@@ -593,16 +593,16 @@ body.front h1 { visibility: hidden; }
   var COLORS = ['#ef6f61', '#5560e8', '#34c28b', '#f2b138', '#38aee8', '#d6559f', '#9bc43a', '#3fb8b0', '#8b92a3'];
   var SHAPES = [
     [[1]],
-    [[1,0],[0,1]],
+    [[1,1],[0,0]],
+    [[0,1,0],[0,1,0],[0,1,0]],
     [[1,1],[1,0]],
+    [[1,1,0],[1,1,0],[1,0,0]],
+    [[1,1,0],[1,1,0],[1,1,0]],
     [[1,0,0],[1,1,0],[0,1,1]],
-    [[1,1,0],[0,1,0],[0,1,1]],
-    [[1,0,0],[1,1,0],[1,1,1]],
-    [[0,1,0],[1,1,1],[1,0,1]],
-    [[0,1,0],[1,1,1],[0,1,0]]
+    [[1,0,1],[1,1,1],[0,0,0]]
   ];
   var GV = SHAPES.length + 1; // board value of a garbage cell
-  var PLUS = 7;               // the plus shape looks the same after turning
+  var PLUS = -1;               // the plus shape looks the same after turning
   function spawnY(t) { for (var r = 0; r < SHAPES[t].length; r++) if (SHAPES[t][r].some(function (v) { return v; })) return -r; return 0; }
   var LINE_PTS = [0, 100, 300, 500, 800];
   var ATTACK = [0, 0, 1, 2, 4]; // garbage lines sent for 0..4 lines cleared at once
