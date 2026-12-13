@@ -15,16 +15,16 @@
 </script><script>/* Online battle without a Claude login. Provides the small part of the `room` API the game uses
    (presence / peers / onPeers, plus seek for random matching) through public MQTT-over-WebSocket relays,
    so it works between different carriers and networks (LTE <-> 5G, Wi-Fi <-> mobile data).
-   Friend battle: both players type the same number; messages go to topic "blockstack/v1/<number>".
-   Random match: searching players announce themselves on "blockstack/v1/lobby", pair up with an invite/accept
+   Friend battle: both players type the same number; messages go to topic "blockstack/v2/<number>".
+   Random match: searching players announce themselves on "blockstack/v2/lobby", pair up with an invite/accept
    handshake, and then move to a private room topic.
    Messages are full-state snapshots, so sending through two relays at once is harmless and keeps working if one relay is down. */
 (function () {
   var mqtt = window.mqtt;
   if (!mqtt || !mqtt.connect) return;
-  var VERSION = 5;
+  var VERSION = 6;
   var URLS = window.__bsMqttUrls || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-  var LOBBY = 'blockstack/v1/lobby';
+  var LOBBY = 'blockstack/v2/lobby';
   var cid = 'b' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
   var my = {}, theirs = {}, oppId = null, lastRx = 0, seq = 0, lastSeq = 0;
   var handlers = [], code = null, topic = null, changedAt = Date.now(), pend = false, tick = 0, connNote = null;
@@ -121,7 +121,7 @@
   function start(c) {
     stop();
     code = c;
-    topic = 'blockstack/v1/' + c;
+    topic = 'blockstack/v2/' + c;
     sub(topic, onMsg);
   }
   function stop() {
@@ -588,18 +588,22 @@ body.front h1 { visibility: hidden; }
 
 <script>
 (function () {
-  var COLS = 10, ROWS = 20, LOCK_MS = 450, MAX_RESETS = 15;
-  // Colors are assigned to shapes in this game's own order. The last one (value 8) is garbage.
-  var COLORS = ['#ef6f61', '#5560e8', '#34c28b', '#f2b138', '#38aee8', '#d6559f', '#9bc43a', '#8b92a3'];
+  var COLS = 9, ROWS = 16, LOCK_MS = 450, MAX_RESETS = 15;
+  // This game's own piece set: 8 shapes of 2 to 5 cells. The last color is garbage.
+  var COLORS = ['#ef6f61', '#5560e8', '#34c28b', '#f2b138', '#38aee8', '#d6559f', '#9bc43a', '#3fb8b0', '#8b92a3'];
   var SHAPES = [
-    [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
-    [[1,1],[1,1]],
-    [[0,1,0],[1,1,1],[0,0,0]],
-    [[0,1,1],[1,1,0],[0,0,0]],
-    [[1,1,0],[0,1,1],[0,0,0]],
-    [[1,0,0],[1,1,1],[0,0,0]],
-    [[0,0,1],[1,1,1],[0,0,0]]
+    [[1]],
+    [[1,0],[0,1]],
+    [[1,1],[1,0]],
+    [[1,0,0],[1,1,0],[0,1,1]],
+    [[1,1,0],[0,1,0],[0,1,1]],
+    [[1,0,0],[1,1,0],[1,1,1]],
+    [[0,1,0],[1,1,1],[1,0,1]],
+    [[0,1,0],[1,1,1],[0,1,0]]
   ];
+  var GV = SHAPES.length + 1; // board value of a garbage cell
+  var PLUS = 7;               // the plus shape looks the same after turning
+  function spawnY(t) { for (var r = 0; r < SHAPES[t].length; r++) if (SHAPES[t][r].some(function (v) { return v; })) return -r; return 0; }
   var LINE_PTS = [0, 100, 300, 500, 800];
   var ATTACK = [0, 0, 1, 2, 4]; // garbage lines sent for 0..4 lines cleared at once
   function comboExtra(c) { return c >= 8 ? 3 : c >= 5 ? 2 : c >= 3 ? 1 : 0; } // extra garbage for long combos
@@ -754,7 +758,7 @@ body.front h1 { visibility: hidden; }
     return b;
   }
   function makeBag(rf) {
-    var b = [0, 1, 2, 3, 4, 5, 6];
+    var b = SHAPES.map(function (_, i) { return i; });
     for (var i = b.length - 1; i > 0; i--) {
       var j = Math.floor(rf() * (i + 1));
       var t = b[i]; b[i] = b[j]; b[j] = t;
@@ -812,7 +816,7 @@ body.front h1 { visibility: hidden; }
     if (forced == null) { t = nextQ.shift(); fillQ(); canHold = true; }
     else { t = forced; canHold = false; }
     var m = clone(SHAPES[t]);
-    cur = { t: t, m: m, x: Math.floor((COLS - m[0].length) / 2), y: t === 0 ? -1 : 0 };
+    cur = { t: t, m: m, x: Math.floor((COLS - m[0].length) / 2), y: spawnY(t) };
     acc = 0; lockAcc = 0; resets = 0;
     drawNext();
     if (collide(cur.m, cur.x, cur.y)) gameOver();
@@ -845,7 +849,7 @@ body.front h1 { visibility: hidden; }
       var hole = pendingQ.shift();
       if (board[0].some(function (v) { return v; })) alive = false;
       board.shift();
-      var row = new Array(COLS).fill(8); row[hole] = 0;
+      var row = new Array(COLS).fill(GV); row[hole] = 0;
       board.push(row);
     }
     return alive;
@@ -872,7 +876,7 @@ body.front h1 { visibility: hidden; }
     return false;
   }
   function rotate() {
-    if (state !== 'playing' || clearing || !cur || cur.t === 1) return;
+    if (state !== 'playing' || clearing || !cur || cur.t === PLUS || cur.t === 0) return;
     var nm = rot(cur.m);
     var kicks = [[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1]];
     for (var i = 0; i < kicks.length; i++) {
@@ -1159,7 +1163,7 @@ body.front h1 { visibility: hidden; }
   function aiChoose(a, t) {
     var cands = [], m = clone(SHAPES[t]);
     for (var ri = 0; ri < 4; ri++) {
-      if (t === 1 && ri > 0) break;
+      if ((t === PLUS || t === 0) && ri > 0) break;
       for (var x = -2; x < COLS; x++) {
         if (collideB(a.b, m, x, -2)) continue;
         var y = -2;
@@ -1179,7 +1183,7 @@ body.front h1 { visibility: hidden; }
   function aiStep(a) {
     var t = a.next; a.next = aiPull(a);
     var m0 = SHAPES[t];
-    if (collideB(a.b, m0, Math.floor((COLS - m0[0].length) / 2), t === 0 ? -1 : 0)) { a.dead = true; return; }
+    if (collideB(a.b, m0, Math.floor((COLS - m0[0].length) / 2), spawnY(t))) { a.dead = true; return; }
     var pick = aiChoose(a, t);
     if (!pick) { a.dead = true; return; }
     for (var r = 0; r < pick.m.length; r++) for (var c = 0; c < pick.m[r].length; c++) {
@@ -1204,7 +1208,7 @@ body.front h1 { visibility: hidden; }
         var hole = a.pending.shift();
         if (a.b[0].some(function (v) { return v; })) a.dead = true;
         a.b.shift();
-        var row = new Array(COLS).fill(8); row[hole] = 0;
+        var row = new Array(COLS).fill(GV); row[hole] = 0;
         a.b.push(row);
       }
     }
@@ -1251,7 +1255,7 @@ body.front h1 { visibility: hidden; }
     var g = [];
     for (var r = 0; r < ROWS; r++) {
       var row = [];
-      for (var c = 0; c < COLS; c++) { var v = s.charCodeAt(r * COLS + c) - 48; row.push(v >= 0 && v <= 8 ? v : 0); }
+      for (var c = 0; c < COLS; c++) { var v = s.charCodeAt(r * COLS + c) - 48; row.push(v >= 0 && v <= GV ? v : 0); }
       g.push(row);
     }
     return g;
@@ -1664,7 +1668,7 @@ body.front h1 { visibility: hidden; }
   }
   function mbgNew(anywhere) {
     var s = 14 + Math.random() * 16;
-    return { t: Math.floor(Math.random() * 7), s: s, x: Math.random() * mbgW, y: anywhere ? Math.random() * mbgH : -s * 4,
+    return { t: Math.floor(Math.random() * SHAPES.length), s: s, x: Math.random() * mbgW, y: anywhere ? Math.random() * mbgH : -s * 4,
              v: 16 + Math.random() * 34, a: Math.random() * 6.28, w: (Math.random() - 0.5) * 0.7, al: 0.22 + Math.random() * 0.28 };
   }
   function mbgInit() {
