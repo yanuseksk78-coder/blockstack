@@ -588,7 +588,7 @@ body.front h1 { visibility: hidden; }
 
 <script>
 (function () {
-  var COLS = 15, ROWS = 27, LOCK_MS = 450, MAX_RESETS = 15;
+  var COLS = 12, ROWS = 22, LOCK_MS = 450, MAX_RESETS = 15;
   // This game's own piece set: 8 shapes of 2 to 5 cells. The last color is garbage.
   var COLORS = ['#ef6f61', '#5560e8', '#34c28b', '#f2b138', '#38aee8', '#d6559f', '#9bc43a', '#3fb8b0', '#8b92a3'];
   var SHAPES = [
@@ -596,11 +596,9 @@ body.front h1 { visibility: hidden; }
     [[1,1],[0,0]],
     [[0,1,0],[0,1,0],[0,1,0]],
     [[1,1],[1,0]],
-    [[1,0,1],[0,0,0],[0,0,0]],
     [[1,1,0],[1,1,0],[1,1,0]],
     [[0,0,0,0,0],[0,0,0,0,0],[1,1,1,1,1],[0,0,0,0,0],[0,0,0,0,0]],
-    [[0,0,0,0,0],[0,0,0,0,0],[1,0,0,0,1],[0,0,0,0,0],[0,0,0,0,0]],
-    [[0,0,0,0,0],[0,0,0,0,0],[1,0,1,0,1],[0,0,0,0,0],[0,0,0,0,0]]
+    [[1,0,1],[1,1,1],[0,0,0]]
   ];
   var GV = SHAPES.length + 1; // board value of a garbage cell
   var PLUS = -1;               // the plus shape looks the same after turning
