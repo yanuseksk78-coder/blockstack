@@ -352,6 +352,12 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1
 body.front .hud, body.front .pad { display: none; }
 body.front h1 { visibility: hidden; }
 
+.help { background: var(--surface); border-radius: 14px; padding: 12px 14px; box-sizing: border-box; width: 100%; text-align: left; font-size: 0.84rem; line-height: 1.5; display: flex; flex-direction: column; gap: 8px; }
+.help h3 { margin: 6px 0 0; font-size: 0.95rem; font-family: var(--font-display); font-weight: 400; }
+.help p { margin: 0; color: var(--fg); }
+.help ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 3px; }
+.help .sp { display: flex; gap: 8px; align-items: flex-start; }
+.help .dot { flex: none; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 0.8rem; color: #fff; font-weight: 700; margin-top: 1px; }
 .logo { display: flex; gap: 7px; justify-content: center; margin-bottom: 2px; }
 .lt { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 15px; font-family: var(--font-display); font-size: 2.05rem; line-height: 1; color: #fff;
   box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.2), inset 0 4px 0 rgba(255, 255, 255, 0.3), 0 8px 16px rgba(0, 0, 0, 0.2);
@@ -511,6 +517,10 @@ body.front h1 { visibility: hidden; }
           <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c3 0 5 2 5 5.8"/></svg>
           <span class="mt"><b>친구와 대결</b><i>같은 번호를 입력해 온라인 1:1</i></span>
         </button>
+        <button id="bHelp" class="mbtn" type="button">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.6 2.6 0 0 1 4.9 1.1c0 1.7-2.5 2-2.5 3.6M12 17.4v.1"/></svg>
+          <span class="mt"><b>게임 방법</b><i>규칙과 특수 블록 설명</i></span>
+        </button>
         <p class="hint">탭: 회전 · 좌우로 끌기: 이동<br>아래로 쓸기: 내리기 · 위로 쓸기: 보관</p>
         <p class="hint" id="adDiag"></p>
       </section>
@@ -545,6 +555,34 @@ body.front h1 { visibility: hidden; }
         <p id="seekCount" class="diag"></p>
         <p id="seekDiag" class="diag"></p>
         <button id="bSeekCancel" class="cta alt" type="button">취소</button>
+      </section>
+
+      <section id="pHelp" class="panel" hidden>
+        <h2>게임 방법</h2>
+        <div class="help">
+          <h3>목표</h3>
+          <p>떨어지는 블록을 빈틈 없이 쌓아 <b>가로 한 줄</b>을 채우면 그 줄이 사라지고 점수를 얻어요. 블록이 맨 위까지 쌓이면 게임 오버예요.</p>
+          <h3>조작</h3>
+          <ul>
+            <li>화면 탭 또는 회전 버튼: 블록 돌리기</li>
+            <li>좌우로 끌기 또는 ◀ ▶ 버튼: 이동</li>
+            <li>▼ 버튼: 한 번 누르면 한 칸, 꾹 누르면 내려가고 1초 넘게 누르면 아주 빨리 내려가요</li>
+            <li>보관 버튼(또는 위로 쓸기): 지금 블록을 따로 보관했다가 나중에 꺼내 쓰기</li>
+          </ul>
+          <h3>특수 블록 (가끔 나와요)</h3>
+          <div class="sp"><span class="dot" style="background:#2e3340">●</span><p><b>검은 폭탄</b> 떨어진 자리 주변 3×3칸을 터뜨려요.</p></div>
+          <div class="sp"><span class="dot" style="background:#ffc400;color:#3a2a00">↕</span><p><b>노란 번개</b> 떨어진 자리의 세로 한 줄을 모두 지워요.</p></div>
+          <div class="sp"><span class="dot" style="background:#e0102a">↔</span><p><b>빨간 레이저</b> 떨어진 자리의 가로 한 줄을 지워요.</p></div>
+          <h3>점수와 속도</h3>
+          <ul>
+            <li>한꺼번에 여러 줄을 지울수록, 연속으로 지울수록(콤보) 점수가 커져요.</li>
+            <li>4줄을 지울 때마다 레벨이 오르고 블록이 더 빨리 떨어져요.</li>
+            <li>블록이 높이 쌓이면 화면이 붉게 깜빡여요. 서둘러 줄을 지우세요!</li>
+          </ul>
+          <h3>대결 모드</h3>
+          <p>여러 줄을 지우면 상대 판 아래에 빈칸이 하나 있는 방해 줄이 올라가요. 먼저 꽉 차는 쪽이 져요.</p>
+        </div>
+        <button id="bHelpBack" class="cta" type="button">알겠어요</button>
       </section>
 
       <section id="pSet" class="panel" hidden>
@@ -1078,7 +1116,7 @@ body.front h1 { visibility: hidden; }
   /* ---------- panels and state ---------- */
   var ovA1 = null, ovA2 = null, ovA3 = null;
   function showPanel(id) {
-    ['pMenu', 'pCpu', 'pOnline', 'pSeek', 'pSet', 'pMsg'].forEach(function (p) { $(p).hidden = (p !== id); });
+    ['pMenu', 'pCpu', 'pOnline', 'pSeek', 'pSet', 'pMsg', 'pHelp'].forEach(function (p) { $(p).hidden = (p !== id); });
   }
   function showMsg(title, html, l1, a1, l2, a2, l3, a3) {
     showPanel('pMsg');
@@ -1490,6 +1528,8 @@ body.front h1 { visibility: hidden; }
   $('codeIn').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); });
 
   /* ---------- menu wiring ---------- */
+  $('bHelp').addEventListener('click', function () { audioInit(); showPanel('pHelp'); });
+  $('bHelpBack').addEventListener('click', function () { showPanel('pMenu'); });
   $('bSolo').addEventListener('click', startSolo);
   $('bCpu').addEventListener('click', function () { audioInit(); openCpu(); });
   $('bOnline').addEventListener('click', function () { audioInit(); openOnline(); });
@@ -1556,6 +1596,7 @@ body.front h1 { visibility: hidden; }
   function stepFx(dt) {
     var s = dt / 1000;
     if (flashT > 0) flashT -= dt;
+    bgStep(dt);
     for (var bi = beams.length - 1; bi >= 0; bi--) { beams[bi].t += dt; if (beams[bi].t >= beams[bi].dur) beams.splice(bi, 1); }
     for (var i = parts.length - 1; i >= 0; i--) {
       var p = parts[i];
@@ -1659,11 +1700,61 @@ body.front h1 { visibility: hidden; }
     }
   }
 
+  var bgItems = null, bgStars = null, bgOrbs = null, bgW = 0, bgT = 0, bgLevel = 1, bgPulse = 0;
+  function bgInit(W, H) {
+    bgW = W; bgItems = []; bgStars = []; bgOrbs = [];
+    for (var i = 0; i < 16; i++) bgItems.push({ x: Math.random() * W, y: Math.random() * H, s: cell * (0.5 + Math.random() * 1.1), r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.7, vy: 6 + Math.random() * 14, col: COLORS[Math.floor(Math.random() * 7)], a: 0.09 + Math.random() * 0.1, o: Math.random() < 0.4 });
+    for (var j = 0; j < 30; j++) bgStars.push({ x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 1.6, p: Math.random() * 6.28, sp: 0.8 + Math.random() * 2 });
+    for (var k = 0; k < 3; k++) bgOrbs.push({ ph: Math.random() * 6.28, sp: 0.00012 + Math.random() * 0.0002, rx: 0.25 + Math.random() * 0.2, ry: 0.15 + Math.random() * 0.2, cx: Math.random(), cy: Math.random(), r: 0.5 + Math.random() * 0.3, dh: k * 55 });
+  }
+  function bgStep(dt) {
+    bgT += dt;
+    if (bgPulse > 0) bgPulse = Math.max(0, bgPulse - dt / 900);
+    if (!bgItems) return;
+    var sp = 1 + Math.min(level, 15) * 0.14, H = cell * ROWS;
+    bgItems.forEach(function (it) {
+      it.y -= it.vy * sp * dt / 1000; it.r += it.vr * dt / 1000;
+      if (it.y < -it.s) { it.y = H + it.s; it.x = Math.random() * bgW; }
+    });
+  }
+  function drawBg(W, H) {
+    if (!bgItems || bgW !== W) bgInit(W, H);
+    if (level !== bgLevel) { if (level > bgLevel) bgPulse = 1; bgLevel = level; }
+    var m = css('--board').match(/\d+/g) || [255, 255, 255];
+    var dark = (0.3 * m[0] + 0.59 * m[1] + 0.11 * m[2]) < 128;
+    var hue = (215 + (level - 1) * 28) % 360;
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'hsl(' + hue + ',' + (dark ? '42%,17%' : '75%,93%') + ')');
+    g.addColorStop(1, 'hsl(' + ((hue + 55) % 360) + ',' + (dark ? '48%,9%' : '70%,85%') + ')');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    bgOrbs.forEach(function (o) {
+      var x = W * (o.cx + Math.sin(bgT * o.sp + o.ph) * o.rx), y = H * (o.cy + Math.cos(bgT * o.sp * 1.3 + o.ph) * o.ry), r = W * o.r;
+      var rg = ctx.createRadialGradient(x, y, 0, x, y, r);
+      var al = (dark ? 0.26 : 0.2) + bgPulse * 0.25;
+      rg.addColorStop(0, 'hsla(' + ((hue + o.dh + 20) % 360) + ',85%,' + (dark ? 55 : 68) + '%,' + al.toFixed(2) + ')');
+      rg.addColorStop(1, 'hsla(' + ((hue + o.dh + 20) % 360) + ',85%,60%,0)');
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    });
+    bgStars.forEach(function (st) {
+      var a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(bgT / 1000 * st.sp + st.p));
+      ctx.fillStyle = dark ? 'rgba(255,255,255,' + (a * 0.8).toFixed(2) + ')' : 'rgba(70,90,200,' + (a * 0.35).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.2832); ctx.fill();
+    });
+    bgItems.forEach(function (it) {
+      ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.r);
+      ctx.globalAlpha = it.a * (dark ? 1 : 0.8) + bgPulse * 0.1;
+      ctx.fillStyle = it.col; ctx.strokeStyle = it.col; ctx.lineWidth = 2;
+      if (it.o) rr(ctx, -it.s / 2, -it.s / 2, it.s, it.s, it.s * 0.22), ctx.stroke(); else { rr(ctx, -it.s / 2, -it.s / 2, it.s, it.s, it.s * 0.22); ctx.fill(); }
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+  }
   function draw() {
     var W = cell * COLS, H = cell * ROWS;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = css('--board');
     ctx.fillRect(0, 0, W, H);
+    drawBg(W, H);
 
     if (!board) return;
     for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
